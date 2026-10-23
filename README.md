@@ -1,4 +1,4 @@
-# Raft, live
+# Raft
 
 A Raft consensus cluster running in the browser. Every message is drawn in flight, and any server can be crashed, restarted or cut off from the network.
 
