@@ -69,7 +69,8 @@ Every README opens with `docs/demo.gif`, a short recording of the live project d
 | Content | the real app, recorded from the live site, no cursor, no browser chrome |
 
 - Show the moment that explains the project: the search spreading across the map, the leader election, the solver clearing the board.
-- Record at `deviceScaleFactor: 1` at 1200 × 750 with Playwright, then convert with ffmpeg using a generated palette (`palettegen` / `paletteuse`) to keep the cardstock and forest colours accurate.
+- Record at 1200 × 750 and `deviceScaleFactor: 1` with Playwright, capturing **lossless PNG frames** through the DevTools screencast (`Page.startScreencast` with `format: 'png'`), not Playwright's video recorder. Video compression turns the static paper grain into noise that changes every frame, which pushes the GIF past 5 MB; lossless frames keep the grain identical between frames, so only the moving parts are encoded (Map Pathfinder: 6.6 MB from video, 1.0 MB from PNG frames).
+- Assemble the frames with their real timestamps (ffmpeg `concat` with per-frame `duration`), resample to 15 fps, and convert with a generated palette (`palettegen`, then `paletteuse=dither=bayer:diff_mode=rectangle`) so cardstock and forest stay accurate. Hold the last frame for about 2 seconds before the loop restarts.
 - Non-web projects record their CLI or benchmark in a terminal set in the design palette: `forest-deep` background, `cardstock` text, IBM Plex Mono.
 - Older still screenshots (`docs/screenshot.jpg`) are replaced by the GIF.
 
