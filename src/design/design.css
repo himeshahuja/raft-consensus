@@ -4,6 +4,8 @@ body { margin: 0; font-family: var(--font); font-weight: 300; color: var(--ink);
 .grain { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 10; }
 .grain--tooth { mix-blend-mode: multiply; opacity: .45; }
 .grain--fiber { mix-blend-mode: screen; opacity: .045; }
+/* Pin page grain to the viewport so a growing page never re-renders the noise. */
+.paper > .grain { position: fixed; }
 
 .section { padding: 96px; }
 .section--cardstock { background: var(--cardstock); color: var(--ink); }
