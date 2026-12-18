@@ -104,7 +104,7 @@ export function draw(ctx: CanvasRenderingContext2D, cluster: Cluster, size: Size
       const since = 1 - Math.max(0, (n.heartbeatAt - now) / cluster.opts.heartbeat);
       ctx.beginPath();
       ctx.arc(x, y, r + 4 + since * 26, 0, Math.PI * 2);
-      ctx.strokeStyle = c.accent;
+      ctx.strokeStyle = c.ink;
       ctx.globalAlpha = Math.max(0, 0.6 * (1 - since));
       ctx.lineWidth = 2;
       ctx.stroke();
@@ -125,8 +125,12 @@ export function draw(ctx: CanvasRenderingContext2D, cluster: Cluster, size: Size
     ctx.arc(x, y, r, 0, Math.PI * 2);
     ctx.globalAlpha = n.alive ? 1 : 0.55;
     if (n.alive && n.role === 'leader') {
+      // The leader is the one spark on the page, edged in ink.
       ctx.fillStyle = c.accent;
       ctx.fill();
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = c.ink;
+      ctx.stroke();
     } else {
       ctx.fillStyle = c.surface;
       ctx.fill();
@@ -140,11 +144,11 @@ export function draw(ctx: CanvasRenderingContext2D, cluster: Cluster, size: Size
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillStyle = n.alive && n.role === 'leader' ? c.ground : c.ink;
-    ctx.font = `700 ${Math.round(r * 0.5)}px "Bricolage Grotesque", "Inter Tight", sans-serif`;
+    ctx.font = `400 ${Math.round(r * 0.5)}px Jost, sans-serif`;
     ctx.fillText(n.name, x, y + 1);
     ctx.globalAlpha = 1;
 
-    ctx.font = '500 12px "Inter Tight", sans-serif';
+    ctx.font = '300 15px Jost, sans-serif';
     ctx.fillStyle = n.alive ? c.muted : c.down;
     const label = !n.alive
       ? 'crashed'

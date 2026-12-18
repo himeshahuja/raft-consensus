@@ -159,12 +159,13 @@ Checked against this standard on 2026-12-18.
 
 **Already standard**
 
+- **Name:** `raft-consensus` / Raft Consensus in the README, `<title>` and page heading. The portfolio card still says "Raft"; that change is on the portfolio's list.
 - **Stack and deploy:** React + TypeScript + Vite, Vitest, `deploy.yml`.
+- **Design:** on Cardstock & Forest: a forest header, the cluster and controls as cards, the logs in a forest section, and the leader as the one spark. The canvas reads its colours from the tokens.
+- **Favicon:** `public/favicon.svg`, redrawn to section 3.
+- **Demo GIF:** `docs/demo.gif`, 1200 × 750, 10.9 s, 1.2 MB.
+- **README:** follows the section 5 template.
 
 **To do**
 
-- [ ] **Name:** the display name is "Raft" in the README, `<title>` and portfolio card. Change it to Raft Consensus to match the slug.
-- [ ] **Design:** not yet on Cardstock & Forest. It uses Bricolage Grotesque and Inter Tight with its own palette. There is no `src/design/` folder and the app is not wrapped in `<Paper>`.
-- [ ] **Favicon:** `public/favicon.svg` exists; redraw it to section 3.
-- [ ] **Demo GIF:** only a still `docs/screenshot.jpg`. Replace it with `docs/demo.gif`.
-- [ ] **README:** sections are What you can do / What it implements / Checked / Development. Rename to Usage / Implementation / Development and move Checked under Implementation as a `###`.
+- Nothing outstanding.

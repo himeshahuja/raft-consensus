@@ -2,6 +2,7 @@ import { useEffect, useReducer, useRef, useState } from 'react';
 import { Cluster, type Node } from './sim/raft';
 import { type Size, draw, layout, readColors } from './view/draw';
 import { Feed, Logs, Stats, currentLeader } from './components/Panel';
+import { Button, Paper } from './design';
 
 const SPEEDS = [0.25, 0.5, 1, 2, 4];
 
@@ -37,10 +38,7 @@ export default function App() {
     const ro = new ResizeObserver(resize);
     ro.observe(c);
     resize();
-    const scheme = window.matchMedia('(prefers-color-scheme: dark)');
-    const onScheme = () => { colors = readColors(); };
-    scheme.addEventListener('change', onScheme);
-    document.fonts.ready.then(onScheme);
+    document.fonts.ready.then(() => { colors = readColors(); });
 
     let last = performance.now();
     let panelAt = 0;
@@ -71,7 +69,6 @@ export default function App() {
     return () => {
       cancelAnimationFrame(raf);
       ro.disconnect();
-      scheme.removeEventListener('change', onScheme);
     };
   }, []);
 
@@ -120,10 +117,11 @@ export default function App() {
   const cl = cluster.current;
 
   return (
-    <>
+    <Paper>
       <header className="bar">
         <div>
-          <h1>Raft</h1>
+          <p className="label"><span className="label__mark" />Distributed systems</p>
+          <h1>Raft Consensus</h1>
           <p className="sub">How a cluster of servers agrees on one log, even when some crash or the network splits.</p>
         </div>
         <a className="code-link" href="https://github.com/himeshahuja/raft-consensus" target="_blank" rel="noreferrer">Code</a>
@@ -161,24 +159,23 @@ export default function App() {
         </section>
 
         <aside className="panel">
-          <button
+          <Button
             type="button"
-            className="btn btn--primary"
             onClick={() => { sim.current.autopilot = false; cl.clientRequest(); tick(); }}
           >
             Client request
-          </button>
+          </Button>
 
           <div className="row">
-            <button type="button" className="btn play" aria-label={running ? 'Pause' : 'Play'} onClick={() => setRunning((r) => !r)}>
+            <Button type="button" variant="secondary" onClick={() => setRunning((r) => !r)}>
               {running ? 'Pause' : 'Play'}
-            </button>
+            </Button>
             <div className="segmented" role="group" aria-label="Cluster size">
               {[3, 5, 7].map((n) => (
                 <button
                   key={n}
                   type="button"
-                  className={clusterSize === n ? 'is-on' : ''}
+                  aria-pressed={clusterSize === n}
                   onClick={() => {
                     cluster.current = new Cluster(n);
                     sim.current.nextAuto = 4000;
@@ -193,7 +190,7 @@ export default function App() {
           </div>
 
           <label className="speed">
-            <span>Speed <b>{SPEEDS[speedIndex]}×</b></span>
+            <span className="label">Speed <b>{SPEEDS[speedIndex]}×</b></span>
             <input
               type="range" min="0" max="4" step="1" value={speedIndex} aria-label="Simulation speed"
               onChange={(e) => setSpeedIndex(Number(e.target.value))}
@@ -205,10 +202,11 @@ export default function App() {
         </aside>
 
         <section className="logs" aria-labelledby="logs-title">
+          <p className="label"><span className="label__mark" />Replicated logs</p>
           <h2 id="logs-title">Logs</h2>
           <div className="logs__scroll"><Logs cluster={cl} /></div>
         </section>
       </main>
-    </>
+    </Paper>
   );
 }
