@@ -6,8 +6,64 @@
 // log matching check and conflict truncation, and commit by majority for
 // entries from the leader's own term.
 
-const rand = (a, b) => a + Math.random() * (b - a);
+const rand = (a: number, b: number) => a + Math.random() * (b - a);
 const KEYS = ['x', 'y', 'z'];
+
+export type Role = 'follower' | 'candidate' | 'leader';
+export type MessageType = 'RequestVote' | 'Vote' | 'AppendEntries' | 'AppendReply';
+export type EventKind = 'info' | 'election' | 'leader' | 'commit' | 'stepdown' | 'warn' | 'request' | 'fault';
+
+export interface Entry { term: number; key: string; value: number }
+
+export interface Node {
+  id: number;
+  name: string;
+  role: Role;
+  term: number;
+  votedFor: number | null;
+  log: Entry[];
+  commitIndex: number;
+  alive: boolean;
+  isolated: boolean;
+  leaderId: number | null;
+  votes: Set<number>;
+  nextIndex: number[];
+  matchIndex: number[];
+  heartbeatAt: number;
+  deadline: number;
+  timeout: number;
+}
+
+/** Every field any message type carries; each type uses its own subset. */
+export interface Body {
+  term: number;
+  lastLogIndex?: number;
+  lastLogTerm?: number;
+  granted?: boolean;
+  prevIndex?: number;
+  prevTerm?: number;
+  entries?: Entry[];
+  leaderCommit?: number;
+  success?: boolean;
+  hint?: number;
+  match?: number;
+}
+
+export interface Message {
+  id: number;
+  from: number;
+  to: number;
+  type: MessageType;
+  body: Body;
+  sentAt: number;
+  arriveAt: number;
+  dropAt: number | null;
+  droppedAt?: number;
+  fadeUntil?: number;
+  state: 'flying' | 'done' | 'dropped';
+}
+
+export interface LogEvent { t: number; text: string; kind: EventKind }
 
 export const DEFAULTS = {
   electionMin: 1800, // ms of simulated time
@@ -18,8 +74,19 @@ export const DEFAULTS = {
   batch: 4, // entries per AppendEntries
 };
 
+export type Options = typeof DEFAULTS;
+
 export class Cluster {
-  constructor(size, opts = {}) {
+  opts: Options;
+  now: number;
+  messages: Message[];
+  events: LogEvent[];
+  delivered: number;
+  nextMsgId: number;
+  nextValue: number;
+  nodes: Node[];
+
+  constructor(size: number, opts: Partial<Options> = {}) {
     this.opts = { ...DEFAULTS, ...opts };
     this.now = 0;
     this.messages = [];
@@ -33,8 +100,8 @@ export class Cluster {
   get size() { return this.nodes.length; }
   get majority() { return Math.floor(this.size / 2) + 1; }
 
-  makeNode(id) {
-    const node = {
+  makeNode(id: number): Node {
+    const node: Node = {
       id,
       name: `S${id + 1}`,
       role: 'follower',
@@ -56,19 +123,19 @@ export class Cluster {
     return node;
   }
 
-  log(text, kind = 'info') {
+  log(text: string, kind: EventKind = 'info') {
     this.events.unshift({ t: this.now, text, kind });
     if (this.events.length > 60) this.events.pop();
   }
 
-  resetTimer(node) {
+  resetTimer(node: Node) {
     node.timeout = rand(this.opts.electionMin, this.opts.electionMax);
     node.deadline = this.now + node.timeout;
   }
 
   // --- Time -------------------------------------------------------------------
 
-  step(dt) {
+  step(dt: number) {
     this.now += dt;
 
     for (const node of this.nodes) {
@@ -90,16 +157,16 @@ export class Cluster {
         }
       }
     }
-    this.messages = this.messages.filter((m) => m.state === 'flying' || (m.state === 'dropped' && this.now < m.fadeUntil));
+    this.messages = this.messages.filter((m) => m.state === 'flying' || (m.state === 'dropped' && this.now < m.fadeUntil!));
   }
 
-  drop(m) {
+  drop(m: Message) {
     m.state = 'dropped';
     m.droppedAt = this.now;
     m.fadeUntil = this.now + 500;
   }
 
-  send(from, to, type, body) {
+  send(from: number, to: number, type: MessageType, body: Body) {
     const sentAt = this.now;
     const arriveAt = sentAt + rand(this.opts.latencyMin, this.opts.latencyMax);
     const cut = this.nodes[from].isolated || this.nodes[to].isolated;
@@ -117,13 +184,13 @@ export class Cluster {
     });
   }
 
-  peers(node) {
+  peers(node: Node) {
     return this.nodes.filter((n) => n.id !== node.id);
   }
 
   // --- Elections ----------------------------------------------------------------
 
-  startElection(node) {
+  startElection(node: Node) {
     node.term++;
     node.role = 'candidate';
     node.votedFor = node.id;
@@ -138,7 +205,7 @@ export class Cluster {
     }
   }
 
-  becomeLeader(node) {
+  becomeLeader(node: Node) {
     node.role = 'leader';
     node.leaderId = node.id;
     node.nextIndex = this.nodes.map(() => node.log.length + 1);
@@ -150,7 +217,7 @@ export class Cluster {
 
   // --- Replication ------------------------------------------------------------------
 
-  sendAppend(leader, peerId) {
+  sendAppend(leader: Node, peerId: number) {
     const prevIndex = leader.nextIndex[peerId] - 1;
     const prevTerm = prevIndex ? leader.log[prevIndex - 1].term : 0;
     const entries = leader.log.slice(prevIndex, prevIndex + this.opts.batch).map((e) => ({ ...e }));
@@ -163,12 +230,12 @@ export class Cluster {
     });
   }
 
-  broadcastAppend(leader) {
+  broadcastAppend(leader: Node) {
     for (const p of this.peers(leader)) this.sendAppend(leader, p.id);
     leader.heartbeatAt = this.now + this.opts.heartbeat;
   }
 
-  advanceCommit(leader) {
+  advanceCommit(leader: Node) {
     for (let n = leader.log.length; n > leader.commitIndex; n--) {
       // Only entries from the leader's own term are committed by counting (Raft §5.4.2).
       if (leader.log[n - 1].term !== leader.term) continue;
@@ -187,7 +254,7 @@ export class Cluster {
 
   // --- Receiving ------------------------------------------------------------------------
 
-  receive(node, m) {
+  receive(node: Node, m: Message) {
     const b = m.body;
     if (b.term > node.term) {
       if (node.role === 'leader') this.log(`${node.name} saw term ${b.term} and stepped down`, 'stepdown');
@@ -201,7 +268,7 @@ export class Cluster {
       case 'RequestVote': {
         const lastIndex = node.log.length;
         const lastTerm = lastIndex ? node.log[lastIndex - 1].term : 0;
-        const upToDate = b.lastLogTerm > lastTerm || (b.lastLogTerm === lastTerm && b.lastLogIndex >= lastIndex);
+        const upToDate = b.lastLogTerm! > lastTerm || (b.lastLogTerm === lastTerm && b.lastLogIndex! >= lastIndex);
         const granted = b.term === node.term && (node.votedFor === null || node.votedFor === m.from) && upToDate;
         if (granted) {
           node.votedFor = m.from;
@@ -219,6 +286,7 @@ export class Cluster {
       }
 
       case 'AppendEntries': {
+        const prevIndex = b.prevIndex!, prevTerm = b.prevTerm!, entries = b.entries!, leaderCommit = b.leaderCommit!;
         if (b.term < node.term) {
           this.send(node.id, m.from, 'AppendReply', { term: node.term, success: false, hint: node.log.length });
           break;
@@ -229,24 +297,24 @@ export class Cluster {
         this.resetTimer(node);
 
         const mismatch =
-          b.prevIndex > node.log.length || (b.prevIndex > 0 && node.log[b.prevIndex - 1].term !== b.prevTerm);
+          prevIndex > node.log.length || (prevIndex > 0 && node.log[prevIndex - 1].term !== prevTerm);
         if (mismatch) {
           this.send(node.id, m.from, 'AppendReply', {
             term: node.term,
             success: false,
-            hint: Math.min(node.log.length, b.prevIndex - 1),
+            hint: Math.min(node.log.length, prevIndex - 1),
           });
           break;
         }
 
-        let i = b.prevIndex;
-        for (const e of b.entries) {
+        let i = prevIndex;
+        for (const e of entries) {
           if (node.log.length > i && node.log[i].term !== e.term) node.log.length = i; // conflict: drop the rest
           if (node.log.length <= i) node.log.push(e);
           i++;
         }
-        const lastNew = b.prevIndex + b.entries.length;
-        if (b.leaderCommit > node.commitIndex) node.commitIndex = Math.max(node.commitIndex, Math.min(b.leaderCommit, lastNew));
+        const lastNew = prevIndex + entries.length;
+        if (leaderCommit > node.commitIndex) node.commitIndex = Math.max(node.commitIndex, Math.min(leaderCommit, lastNew));
         this.send(node.id, m.from, 'AppendReply', { term: node.term, success: true, match: lastNew });
         break;
       }
@@ -254,12 +322,12 @@ export class Cluster {
       case 'AppendReply': {
         if (node.role !== 'leader' || b.term !== node.term) break;
         if (b.success) {
-          node.matchIndex[m.from] = Math.max(node.matchIndex[m.from], b.match);
+          node.matchIndex[m.from] = Math.max(node.matchIndex[m.from], b.match!);
           node.nextIndex[m.from] = node.matchIndex[m.from] + 1;
           this.advanceCommit(node);
           if (node.nextIndex[m.from] <= node.log.length) this.sendAppend(node, m.from); // more to send
         } else {
-          node.nextIndex[m.from] = Math.max(1, Math.min(node.nextIndex[m.from] - 1, b.hint + 1));
+          node.nextIndex[m.from] = Math.max(1, Math.min(node.nextIndex[m.from] - 1, b.hint! + 1));
           this.sendAppend(node, m.from);
         }
         break;
@@ -269,7 +337,7 @@ export class Cluster {
 
   // --- Things the user can do ----------------------------------------------------------------
 
-  clientRequest() {
+  clientRequest(): Node | null {
     const leaders = this.nodes.filter((n) => n.alive && n.role === 'leader');
     if (!leaders.length) {
       this.log('No leader right now, so the request was refused', 'warn');
@@ -285,7 +353,7 @@ export class Cluster {
     return leader;
   }
 
-  crash(node) {
+  crash(node: Node) {
     node.alive = false;
     node.role = 'follower';
     node.votes = new Set();
@@ -293,7 +361,7 @@ export class Cluster {
     this.log(`${node.name} crashed`, 'fault');
   }
 
-  restart(node) {
+  restart(node: Node) {
     // The term, vote and log are on disk; the commit index is not.
     node.alive = true;
     node.role = 'follower';
@@ -304,18 +372,18 @@ export class Cluster {
     this.log(`${node.name} restarted with ${node.log.length} log ${node.log.length === 1 ? 'entry' : 'entries'}`, 'fault');
   }
 
-  setIsolated(node, isolated) {
+  setIsolated(node: Node, isolated: boolean) {
     node.isolated = isolated;
     this.log(isolated ? `${node.name} was cut off from the network` : `${node.name} reconnected`, 'fault');
   }
 
-  timeoutNow(node) {
+  timeoutNow(node: Node) {
     if (node.alive && node.role !== 'leader') node.deadline = this.now;
   }
 
   // The key/value state a server reaches by applying its committed entries.
-  state(node) {
-    const kv = {};
+  state(node: Node): Record<string, number> {
+    const kv: Record<string, number> = {};
     for (let i = 0; i < node.commitIndex; i++) kv[node.log[i].key] = node.log[i].value;
     return kv;
   }

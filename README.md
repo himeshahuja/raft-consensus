@@ -16,7 +16,7 @@ Each server shows its role, term and election timer (the arc around it). The log
 
 ## What it implements
 
-The core of the Raft paper (Ongaro and Ousterhout, *In Search of an Understandable Consensus Algorithm*, 2014), in simulated time (`js/raft.js`):
+The core of the Raft paper (Ongaro and Ousterhout, *In Search of an Understandable Consensus Algorithm*, 2014), in simulated time (`src/sim/raft.ts`):
 
 - Randomised election timeouts, RequestVote with the "log at least as up to date" check, one vote per term.
 - AppendEntries with the log-matching check, conflict truncation, batching and a back-off hint.
@@ -28,19 +28,27 @@ Not modelled: membership changes, log compaction and snapshots, and client retri
 
 ## Checked
 
-A chaos test runs 300 clusters of 3, 5 and 7 servers through a minute of random crashes, restarts, network cuts and client writes, checking Raft's safety properties after every 10 ms step:
+A chaos test runs clusters of 3, 5 and 7 servers through a minute of random crashes, restarts, network cuts and client writes, checking Raft's safety properties after every 10 ms step:
 
 - election safety (one leader per term)
 - log matching
 - state machine safety (no two servers commit different entries at the same index)
 - leader completeness (later leaders hold every committed entry)
 
-Result: 0 violations, and after healing every run elected one leader and converged to the same committed log.
+It passes only with no violations, and only if the clusters elect one leader and converge on the same committed log once healed.
 
-Run it with `node tests/chaos.mjs`.
-
-No build step. To run locally:
+## Development
 
 ```sh
-python3 -m http.server 8000
+npm install
+npm run dev     # local dev server
+npm test        # the chaos test
+npm run build   # production build in dist/
 ```
+
+- `src/sim/raft.ts`: the cluster, in simulated time
+- `src/view/draw.ts`: draws the servers and messages on a canvas
+- `src/components/Panel.tsx`: stats, event feed and the log grid
+- `src/App.tsx`: controls, the server menu and the animation loop
+
+Every push to `main` runs the tests, builds the site and publishes it to GitHub Pages.

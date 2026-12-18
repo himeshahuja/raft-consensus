@@ -74,7 +74,7 @@ h1 { font: 800 clamp(30px, 3.4vw, 44px)/1 var(--display); letter-spacing: -0.03e
   background: var(--surface);
   overflow: hidden;
 }
-#cluster { display: block; width: 100%; height: 100%; cursor: pointer; }
+.cluster { display: block; width: 100%; height: 100%; cursor: pointer; }
 
 .legend {
   position: absolute;
@@ -155,7 +155,7 @@ h1 { font: 800 clamp(30px, 3.4vw, 44px)/1 var(--display); letter-spacing: -0.03e
 .btn:active { transform: scale(0.97); }
 .btn--primary { height: 44px; border-color: var(--accent); background: var(--accent); color: #0a0a0b; font-size: 15px; }
 .btn--primary:hover { opacity: 0.9; }
-#play { min-width: 76px; }
+.play { min-width: 76px; }
 
 .segmented { flex: 1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; padding: 2px; border-radius: 6px; background: var(--raised); }
 .segmented button {

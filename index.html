@@ -5,75 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Raft</title>
   <meta name="description" content="A live Raft consensus cluster: elections, log replication, crashes and network partitions, with every message drawn in flight.">
-  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700..800&family=Inter+Tight:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <header class="bar">
-    <div>
-      <h1>Raft</h1>
-      <p class="sub">How a cluster of servers agrees on one log, even when some crash or the network splits.</p>
-    </div>
-    <a class="code-link" href="https://github.com/himeshahuja/raft-consensus" target="_blank" rel="noreferrer">Code</a>
-  </header>
-
-  <main class="layout">
-    <section class="stage" aria-label="Cluster">
-      <canvas id="cluster" role="img" aria-label="The servers in the cluster and the messages between them"></canvas>
-      <div id="menu" class="menu" hidden>
-        <p class="menu__title" id="menu-title"></p>
-        <button type="button" data-act="power"></button>
-        <button type="button" data-act="net"></button>
-        <button type="button" data-act="timeout">Start an election</button>
-      </div>
-      <ul class="legend" aria-label="Legend">
-        <li><i class="sw sw--leader"></i>Leader</li>
-        <li><i class="sw sw--candidate"></i>Candidate</li>
-        <li><i class="sw sw--follower"></i>Follower</li>
-        <li><i class="sw sw--down"></i>Crashed</li>
-        <li><i class="dot dot--vote"></i>Votes</li>
-        <li><i class="dot dot--append"></i>Heartbeats and entries</li>
-      </ul>
-    </section>
-
-    <aside class="panel">
-      <button type="button" id="request" class="btn btn--primary">Client request</button>
-
-      <div class="row">
-        <button type="button" id="play" class="btn" aria-label="Pause">Pause</button>
-        <div class="segmented" role="group" aria-label="Cluster size">
-          <button type="button" data-size="3">3</button>
-          <button type="button" data-size="5" class="is-on">5</button>
-          <button type="button" data-size="7">7</button>
-        </div>
-      </div>
-
-      <label class="speed">
-        <span>Speed <b id="speed-val">1×</b></span>
-        <input type="range" id="speed" min="0" max="4" step="1" value="2" aria-label="Simulation speed">
-      </label>
-
-      <dl class="stats">
-        <div><dt>Term</dt><dd id="s-term">0</dd></div>
-        <div><dt>Leader</dt><dd id="s-leader">None</dd></div>
-        <div><dt>Committed</dt><dd id="s-commit">0</dd></div>
-        <div><dt>In flight</dt><dd id="s-flight">0</dd></div>
-      </dl>
-
-      <ol class="feed" id="feed" aria-live="polite"></ol>
-    </aside>
-
-    <section class="logs" aria-labelledby="logs-title">
-      <h2 id="logs-title">Logs</h2>
-      <div class="logs__scroll">
-        <table id="logs"></table>
-      </div>
-    </section>
-  </main>
-
-  <script type="module" src="js/app.js"></script>
+  <div id="root"></div>
+  <script type="module" src="/src/main.tsx"></script>
 </body>
 </html>
