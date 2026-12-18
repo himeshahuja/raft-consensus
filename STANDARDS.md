@@ -1,8 +1,8 @@
 # Standards
 
-Every project in the portfolio follows the same structure, so any repo reads like the others. This file covers naming, files, the favicon, the demo GIF and the README. The visual language is in [`DESIGN.md`](DESIGN.md) (Cardstock & Forest). Both files are identical in every repo except the **This repo** section at the end of this one.
+Every project in the portfolio follows the same structure, so any repo reads like the others. This file covers naming, files, the live demo page, the favicon, the demo GIF and the README. The visual language is in [`DESIGN.md`](DESIGN.md) (Cardstock & Forest). Both files are identical in every repo except the **This repo** section at the end of this one.
 
-Projects in the portfolio: `map-pathfinder`, `neuro-drift`, `raft-consensus`, `ai-minesweeper`, `wordle-solver`, `2048-solver`, `load-balancer`, `maze-solver`, `rubiks-cube`, `limit-order-book`, and the portfolio itself, `himeshahuja.github.io`.
+Projects in the portfolio: `map-pathfinder`, `neuro-drift`, `raft-consensus`, `ai-minesweeper`, `wordle-solver`, `2048-solver`, `load-balancer`, `maze-solver`, `rubiks-cube`, `limit-order-book`, `coach`, `docker-load-test`, and the portfolio itself, `himeshahuja.github.io`.
 
 ## 1. Naming
 
@@ -38,7 +38,22 @@ One name per project, written two ways.
 - **Stack:** React + TypeScript, built with Vite and tested with Vitest (DESIGN.md §10). Node 22 in CI.
 - **Scripts:** every `package.json` has the same four: `dev`, `test`, `build` (type check, then `vite build` to `dist/`) and `preview`.
 - **Deploy:** every push to `main` runs `npm test` and `npm run build`, then publishes `dist/` to GitHub Pages.
-- **Non-web projects** (`limit-order-book`, C++) keep their native build (CMake) and test layout, but still have `docs/demo.gif`, `DESIGN.md`, `STANDARDS.md` and the same README. There, DESIGN.md applies to the README, the favicon, charts and any generated pages rather than to a React app.
+- **Non-web projects** (`limit-order-book` in C++, `docker-load-test` in Go) keep their native build, tests and CI, and add their demo page as a React + TypeScript app in `web/`, with its own `deploy.yml` that publishes `web/dist/`. They still have `docs/demo.gif`, `DESIGN.md`, `STANDARDS.md` and the same README. DESIGN.md applies to that page, the README, the favicon and any charts.
+
+### Live demo page
+
+Every project has a page at `https://himeshahuja.github.io/<slug>/` where anyone can see the project working, in a browser, with nothing to install.
+
+- **Web projects:** the page is the app itself.
+- **Non-web projects:** the page visualizes or showcases the real thing. In order of preference:
+  1. Run the real code in the page (for example compiled to WebAssembly).
+  2. Run a faithful TypeScript port, checked against the original's own tests or recorded outputs.
+  3. Replay real recorded output (benchmark results, a run's metrics) committed as JSON, with the command that produced it.
+
+  Never show numbers that the project did not produce.
+- **Built to DESIGN.md**, like every other page, with the same favicon.
+- **Linked everywhere:** the README's live-demo badge, the repo's website field on GitHub, and the portfolio card all point to the page.
+- **Public repo:** GitHub Pages on the free plan only publishes public repos. A private project needs to be made public, or kept off Pages and out of the portfolio.
 
 ## 3. Favicon
 
@@ -151,6 +166,7 @@ Every push to `main` runs the tests, builds the site and publishes it to GitHub 
 - [ ] `docs/demo.gif` recorded to section 4
 - [ ] README follows the section 5 template
 - [ ] `dev`, `test`, `build`, `preview` scripts and `deploy.yml` in place
+- [ ] Live demo page at `https://himeshahuja.github.io/<slug>/` (section 2), linked from the README badge and the repo's website field
 - [ ] Added to the `projects` list in the portfolio's `src/Portfolio.tsx` and its README
 
 ## This repo
